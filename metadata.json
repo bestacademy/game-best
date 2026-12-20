@@ -1,0 +1,6 @@
+{
+  "name": "BEST FIGHTER",
+  "description": "Game fighting 2D arcade bergaya Street Fighter: kendalikan BEST melawan AI MONSTER dengan kontrol sentuh responsif, kombo serangan api dan serangan bawah, serta jurus khusus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
