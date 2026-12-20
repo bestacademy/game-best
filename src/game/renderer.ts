@@ -61,6 +61,7 @@ export class ArenaRenderer {
       defend: load(SPRITE_ATLAS.best.defend),
       attack: load(SPRITE_ATLAS.best.attack),
       special: load(SPRITE_ATLAS.best.special),
+      ko: load(SPRITE_ATLAS.best.ko),
     };
 
     this.monsterSheets = {
@@ -70,6 +71,7 @@ export class ArenaRenderer {
       attack: load(SPRITE_ATLAS.monster.attack),
       defend: load(SPRITE_ATLAS.monster.defend),
       special: load(SPRITE_ATLAS.monster.special),
+      ko: load(SPRITE_ATLAS.monster.ko),
     };
 
     this.fxBlue = load(SPRITE_ATLAS.fx.blue);
@@ -544,12 +546,7 @@ export class ArenaRenderer {
     // Anchor directly at character's planted foot center
     ctx.translate(f.x, GROUND_Y + f.y + yOffset);
 
-    // KO topple rotation
-    if (f.state === 'ko') {
-      const fallDir = -f.facing;
-      const rot = Math.min(Math.PI * 0.46, f.stateTime * 2.8) * fallDir;
-      ctx.rotate(rot);
-    } else if (tiltRad !== 0) {
+    if (f.state !== 'ko' && tiltRad !== 0) {
       ctx.rotate(tiltRad * f.facing);
     }
 
@@ -682,10 +679,18 @@ export class ArenaRenderer {
         idx = 1;
         tilt = -0.22;
         break;
-      case 'ko':
-        sheet = this.bestSheets.jump;
-        idx = 5;
+      case 'ko': {
+        sheet = this.bestSheets.ko;
+        const fallDur = 0.92;
+        if (f.stateTime < fallDur) {
+          idx = Math.min(10, Math.floor((f.stateTime / fallDur) * 11));
+        } else {
+          // Gently loop the knocked-out dizzy stars frames [10, 11, 12]
+          const loopIdx = Math.floor((f.stateTime - fallDur) * 5.5) % 3;
+          idx = 10 + loopIdx;
+        }
         break;
+      }
     }
 
     // Subtle speed lines while sprinting
@@ -760,10 +765,14 @@ export class ArenaRenderer {
         idx = 1;
         tilt = -0.18;
         break;
-      case 'ko':
-        sheet = this.monsterSheets.jump;
-        idx = 4;
+      case 'ko': {
+        sheet = this.monsterSheets.ko;
+        const fallDur = 0.88;
+        idx = f.stateTime < fallDur
+          ? Math.min(5, Math.floor((f.stateTime / fallDur) * 6))
+          : 5;
         break;
+      }
     }
 
     // Telegraph warning flash before heavy Monster attacks

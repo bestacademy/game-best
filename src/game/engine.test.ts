@@ -197,8 +197,10 @@ test('Match reaches victory on KO and restart cleanly resets HP, timer, and cool
   snap.ai.decisionTimer = 5;
   snap.ai.intentTimer = 5;
 
-  stepSeconds(snap, (t) => ({ ...idleInput(), attack: t < 0.06 }), buf, 1.8, () => 0.99);
+  stepSeconds(snap, (t) => ({ ...idleInput(), attack: t < 0.06 }), buf, 2.3, () => 0.99);
   assert.equal(snap.phase, 'victory');
+  assert.equal(snap.monster.state, 'ko');
+  assert.ok(snap.monster.stateTime > 0.5, 'Expected KO sprite animation to advance');
   assert.ok(snap.stats !== null && snap.stats.winner === 'best');
 
   startMatch(snap, 'normal');
@@ -207,4 +209,23 @@ test('Match reaches victory on KO and restart cleanly resets HP, timer, and cool
   assert.equal(snap.monster.hp, 135);
   assert.equal(snap.best.powerCooldown, 0);
   assert.equal(Math.round(snap.timer), 99);
+});
+
+test('BEST enters and stays in ko state when defeated', () => {
+  const snap = createGameSnapshot('normal', 'playing');
+  const buf = createInputBuffer();
+  snap.best.x = 500;
+  snap.best.hp = 5;
+  snap.monster.x = 605;
+  snap.monster.state = 'attack';
+  snap.monster.stateTime = 0.22;
+  snap.monster.facing = -1;
+  snap.monster.hitRegistered = false;
+  snap.ai.decisionTimer = 5;
+  snap.ai.intentTimer = 5;
+
+  stepSeconds(snap, () => idleInput(), buf, 2.3, () => 0.99);
+  assert.equal(snap.phase, 'defeat');
+  assert.equal(snap.best.state, 'ko');
+  assert.ok(snap.best.stateTime > 0.5, 'Expected BEST KO sprite animation to advance');
 });

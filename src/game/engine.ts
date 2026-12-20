@@ -471,11 +471,11 @@ function triggerKO(snap: GameSnapshot, loser: Fighter, winner: Fighter) {
   loser.hp = 0;
   loser.state = 'ko';
   loser.stateTime = 0;
-  loser.vx = winner.facing * 420;
-  loser.vy = -440;
+  loser.vx = winner.facing * 260;
+  loser.vy = -260;
   loser.flashTimer = 0.22;
-  snap.koSlowTimer = 0.65;
-  snap.koDelayTimer = 1.05;
+  snap.koSlowTimer = 0.45;
+  snap.koDelayTimer = 1.65;
   snap.hitstopTimer = 0.14;
   snap.shakeTrauma = 1;
   snap.bannerText = 'K.O.!';
@@ -523,6 +523,15 @@ function resolveTimeOut(snap: GameSnapshot) {
   };
   snap.bannerText = winner === 'best' ? 'WAKTU HABIS!' : 'WAKTU HABIS!';
   snap.bannerTimer = 1.4;
+  if (winner === 'best') {
+    snap.monster.state = 'ko';
+    snap.monster.stateTime = 0;
+    snap.monster.vx = 0;
+  } else if (winner === 'monster') {
+    snap.best.state = 'ko';
+    snap.best.stateTime = 0;
+    snap.best.vx = 0;
+  }
   snap.phase = winner === 'best' ? 'victory' : 'defeat';
   snap.events.push({ type: winner === 'best' ? 'victory' : 'defeat' });
 }
@@ -628,7 +637,15 @@ export function stepGame(
     return;
   }
 
-  if (snap.phase === 'paused' || snap.phase === 'victory' || snap.phase === 'defeat') {
+  if (snap.phase === 'paused') {
+    return;
+  }
+
+  if (snap.phase === 'victory' || snap.phase === 'defeat') {
+    if (snap.best.state === 'ko') snap.best.stateTime += dt;
+    if (snap.monster.state === 'ko') snap.monster.stateTime += dt;
+    snap.best.animTime += dt;
+    snap.monster.animTime += dt;
     return;
   }
 
@@ -742,7 +759,9 @@ export function stepGame(
   best.stateTime += simDt;
   best.animTime += simDt;
 
-  if (best.state === 'hitstun') {
+  if (best.state === 'ko') {
+    // Stay in KO defeated animation
+  } else if (best.state === 'hitstun') {
     best.vx *= Math.pow(0.06, simDt);
     if (best.stateTime >= best.hitstunDur) {
       best.state = best.y < -1 ? 'jump' : 'idle';
@@ -935,7 +954,9 @@ export function stepGame(
   monster.stateTime += simDt;
   monster.animTime += simDt;
 
-  if (monster.state === 'hitstun') {
+  if (monster.state === 'ko') {
+    // Stay in KO defeated animation
+  } else if (monster.state === 'hitstun') {
     monster.vx *= Math.pow(0.05, simDt);
     if (monster.stateTime >= monster.hitstunDur) {
       monster.state = monster.y < -1 ? 'jump' : 'idle';
